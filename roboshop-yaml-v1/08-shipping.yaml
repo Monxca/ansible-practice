@@ -1,0 +1,105 @@
+---
+- name: configure shipping server
+  hosts: shipping
+  become: yes
+
+  tasks: 
+  - name: enable maven 3.9
+    command: dnf mosule enable maven:3.9 -yes
+
+  - name: install java and maven
+    dnf:
+      name:
+        - maven
+        - java-25-openjdk-devel
+        - maven-openjdk25
+        - mysql
+      state: present
+
+  - name: create application user
+    user:
+      name: roboshop
+      system: true
+      create_home: false
+      home: /app
+      shell: /sbin/nologin
+      comment: "roboshop system user"
+
+  - name: delete the app directory
+    file: 
+      path: /app
+      state: absent
+
+  - name: create app directory
+    file:
+      path: /app
+      state: directory
+
+  - name: delete the zip folder
+    file:
+      path: /tmp/shipping.zip
+      state: absent
+
+  - name: download the zip file
+    get_url:
+      url: https://raw.githubusercontent.com/daws-92s/roboshop-documentation/refs/heads/main/artifacts/shipping-v4.zip
+      dest: /tmp/shipping.zip
+
+  - name: unzip the folder
+    unarchive:
+      src: /tmp/shipping.zip
+      dest: /app
+      remote_src: yes
+
+  - name: mvn version without JAVA_HOME
+    command: mvn clean install
+    args:
+      chdir: /app
+    register: mvn_default
+
+  - name: print the maven default version without JAVA_HOME
+    debug:
+      msg: "{{ mvn_default }}"
+
+  - name: build shipping file
+    command: mvn clean package
+    args:
+      chdir: /app
+
+  - name: move the JAR file 
+    command: mv target/shipping.jar shipping.jar
+    args:
+      chdir: /app
+
+  - name: check cities data exist or not
+    command: mysql -h "{{ mysql_host }}" -u root -p{{ mysql_root_password }} -N -B -e "SELECT COUNT(*) FROM cities.cities;"
+    register: cities_count
+    ignore_errors: true
+
+  - name: print the city COUNT
+    debug:
+      msg: "{{ cities_count }}"
+
+  - name: load the city data into mysql
+    shell: mysql -h {{ mysql_host }} -uroot -p{{ mysql_root_password }} < /app/db/master-data.sql
+    args:
+      chdir: /app
+    when: cities_count.stdout | int == 0 or cities_count.rc != 0
+
+  - name: create app user
+    shell: mysql -h {{ mysql_host }} -uroot -p{{ mysql_root_password }} < /app/db/app-user.sql 
+
+  - name: copy shipping service
+    template:
+      src: shipping.service.j2
+      dest: /etc/systemd/system/shipping.service
+
+  - name: daemon reload
+    systemd_service:
+      daemon_reload = true
+
+  - name: start and enable the service
+    service:
+      name: shipping
+      state: restarted
+      enabled: yes

@@ -1,0 +1,66 @@
+---
+- name: configure frontend server
+  hosts: frontend
+  become: yes
+
+  tasks:
+    - name: disable default nginx
+      command: dnf module disable nginx -y
+
+    - name: enable 1.26
+      command: dnf module install nginx:1.26 -y
+
+    - name: install nginx
+      dnf:
+        name: nginx
+        state: present
+
+    - name: enable and start the service
+      service:
+        name: nginx
+        state: started
+        enabled: yes
+
+    - name: Find all files and subdirectories in target location
+      ansible.builtin.find:
+        paths: /usr/share/nginx/html/
+        recurse: true
+        hidden: true
+        file_type: any
+      register: found_items
+
+    - name: print the content
+      debug:
+        msg: "{{ found_items }}"
+
+    - name: Remove found files and subdirectories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ found_items.files }}"
+
+    - name: delete the zip file
+      file:
+        path: /tmp/frontend.zip
+        state: absent
+
+    - name: download the app 
+      get_url:
+        url: https://raw.githubusercontent.com/daws-92s/roboshop-documentation/refs/heads/main/artifacts/frontend-v4.zip
+        dest: /tmp/frontend.zip
+
+    - name: unzip the folder
+      unarchive:
+        src: /tmp/frontend.zip
+        dest: /usr/share/nginx/html/
+        remote_src: yes
+
+    - name: copy the folder
+      copy:
+        src: roboshop.conf.j2
+        dest: /etc/nginx/default.d/roboshop.conf
+
+    - name: restart frontend
+      service:
+        name: nginx
+        service: restarted

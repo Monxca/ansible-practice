@@ -7,5 +7,8 @@ rabbitmq_host: rabbitmq.devme.store
 catalogue_host: catalogue.devme.store
 user_host: user.devme.store
 cart_host: cart.devme.store
+shipping_host: shipping.devme.store
+payment_host: payment.devme.store
 mysql_root_password: RoboShop@1
+rabbitmq_user: roboshop
 rabbitmq_password: roboshop123
