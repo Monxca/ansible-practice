@@ -2,7 +2,7 @@
 - name: copy the repository
   copy:
     src: rabbitmq.repo
-    dest: /etc/yum.repos,d/rabbitmq.repo
+    dest: /etc/yum.repos.d/rabbitmq.repo
 
 - name: install erlang rabbitmq server
   package:
