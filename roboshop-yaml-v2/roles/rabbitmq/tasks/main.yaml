@@ -1,0 +1,28 @@
+---
+- name: copy the repository
+  copy:
+    src: rabbitmq.repo
+    dest: /etc/yum.repos,d/rabbitmq.repo
+
+- name: install erlang rabbitmq server
+  package:
+    name: 
+      - erlang
+      - rabbitmq-server
+    state: present
+
+- name: start and enable rabbitmq service
+  service:
+    name: rabbitmq-server
+    state: started
+    enabled: yes
+
+- name: Creating application user
+  community.rabbitmq.rabbitmq_user:
+    user: "{{ rabbitmq_user }}"
+    password: "{{ rabbitmq_password }}"
+    vhost: /
+    configure_priv: .*
+    read_priv: .*
+    write_priv: .*
+    state: present
