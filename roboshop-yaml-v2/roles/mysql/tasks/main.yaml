@@ -1,0 +1,17 @@
+---
+- name: enable 8.4
+  command: dnf module enable mysql:8.4 -y
+
+- name: install mysql server
+  package:
+    name: mysql
+    state: present
+
+- name: start and enable mysqld
+  service: 
+    name: mysqld
+    state: started
+    enabled: yes
+
+- name: setup mysql root password
+  command: mysql_secure_installation --set-root-pass "{{ mysql_root_password }}"
