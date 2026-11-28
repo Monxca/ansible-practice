@@ -12,7 +12,7 @@
 - name: enable and start the mongod
   service:
     name: mongod
-    state: start
+    state: started
     enabled: yes
 
 - name: allow remote connection
