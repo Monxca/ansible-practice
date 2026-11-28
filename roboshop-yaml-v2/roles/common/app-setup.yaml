@@ -4,7 +4,7 @@
     system: true
     create_home: false
     home: /app
-    shell: /bin/bash
+    shell: /sbin/nologin
     comment: 'roboshop system user'
     
 - name: remove app directory
