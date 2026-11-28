@@ -24,4 +24,4 @@
 - name: restart mongod
   service:
     name: mongod
-    service: restarted
+    state: restarted
