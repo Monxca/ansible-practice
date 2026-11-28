@@ -6,7 +6,7 @@
 
 - name: install nodejs
   dnf:
-    name: nodejs:24
+    name: nodejs
     state: present
 
 - name: Install Node.js project dependencies
